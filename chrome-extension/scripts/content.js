@@ -1,16 +1,16 @@
-// 微软科技 - 智能翻译助手 Content Script
-// Author: 微软科技
+// 威软科技 - 智能翻译助手 Content Script
+// Author: 威软科技
 
 (function() {
     'use strict';
 
-    console.log('微软科技 - 智能翻译助手已启动');
+    console.log('威软科技 - 智能翻译助手已启动');
 
     // ==================== 配置项 ====================
     let CONFIG = {
         hotkey: 'altKey+KeyQ',
         autoTranslateSubtitle: false,
-        showTranslationCount: 3,
+        showTranslationCount: 2,
         targetLang: 'zh-CN',
         theme: {
             primary: '#00d9ff',
@@ -36,7 +36,6 @@
         constructor() {
             this.engines = [
                 { name: 'Google翻译', method: this.googleTranslate, icon: '🌐' },
-                { name: 'Bing翻译', method: this.bingTranslate, icon: '🔷' },
                 { name: 'MyMemory翻译', method: this.myMemoryTranslate, icon: '📚' }
             ];
         }
@@ -54,29 +53,35 @@
             }
         }
 
-        // Bing 翻译
-        async bingTranslate(text, targetLang = 'zh-Hans') {
-            try {
-                const url = `https://www.bing.com/translator/api/translate/v1?from=auto&to=${targetLang}&text=${encodeURIComponent(text)}`;
-                const response = await this.fetchWithBackground(url);
-                const data = JSON.parse(response);
-                return data.translation || null;
-            } catch (error) {
-                console.error('Bing翻译失败:', error);
-                return this.myMemoryTranslate(text, targetLang);
-            }
-        }
 
-        // MyMemory 翻译
+        // MyMemory 翻译（免费但有每日额度：匿名约 1000 词/天，额度耗尽时接口会把
+        // 警告文本塞进 translatedText 并返回 responseStatus 429，必须识别出来提示用户，
+        // 不能把警告当译文显示。返回 { notice } 表示无译文但有需展示的提示。）
         async myMemoryTranslate(text, targetLang = 'zh-CN') {
             try {
-                const langCode = targetLang.split('-')[0];
+                const langCode = targetLang.split('-')[0]; // zh-CN -> zh
                 const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=auto|${langCode}`;
                 const response = await this.fetchWithBackground(url);
                 const data = JSON.parse(response);
-                return data.responseData.translatedText;
+                const translated = data && data.responseData ? data.responseData.translatedText : null;
+                const details = (data && data.responseDetails) || '';
+                const quotaHit = data && (data.quotaFinished === true
+                    || String(data.responseStatus) === '429'
+                    || /USED ALL AVAILABLE FREE TRANSLATIONS|MYMEMORY WARNING/i.test(translated || '')
+                    || /USED ALL AVAILABLE FREE TRANSLATIONS/i.test(details));
+                if (quotaHit) {
+                    return { notice: '⚠️ MyMemory 免费额度今日已耗尽，请明天再试（本次请以 Google 结果为准）' };
+                }
+                if (!translated || String(data.responseStatus) !== '200') {
+                    return null;
+                }
+                return translated;
             } catch (error) {
                 console.error('MyMemory翻译失败:', error);
+                // fetch 层对 HTTP 429 抛错时同样给出额度提示
+                if (error && /HTTP 429/.test(error.message || '')) {
+                    return { notice: '⚠️ MyMemory 免费额度今日已耗尽，请明天再试（本次请以 Google 结果为准）' };
+                }
                 return null;
             }
         }
@@ -103,11 +108,13 @@
             const promises = this.engines.map(async engine => {
                 try {
                     const result = await engine.method.call(this, text, targetLang);
+                    const isNotice = result !== null && typeof result === 'object' && !!result.notice;
                     return {
                         engine: engine.name,
                         icon: engine.icon,
-                        result: result,
-                        success: result !== null
+                        result: isNotice ? null : result,
+                        notice: isNotice ? result.notice : null,
+                        success: !isNotice && result !== null
                     };
                 } catch (error) {
                     return {
@@ -148,7 +155,7 @@
                     </div>
                 </div>
                 <div class="weiruan-footer">
-                    Powered by <span class="weiruan-footer-logo">微软科技</span>
+                    Powered by <span class="weiruan-footer-logo">威软科技</span>
                 </div>
             `;
 
@@ -170,7 +177,17 @@
             `;
 
             translations.forEach(trans => {
-                if (trans.success && trans.result) {
+                if (trans.notice) {
+                    html += `
+                        <div class="weiruan-translation-item weiruan-translation-notice">
+                            <div class="weiruan-engine-name">
+                                <span>${trans.icon}</span>
+                                <span>${trans.engine}</span>
+                            </div>
+                            <div class="weiruan-translation-text">${this.escapeHtml(trans.notice)}</div>
+                        </div>
+                    `;
+                } else if (trans.success && trans.result) {
                     html += `
                         <div class="weiruan-translation-item" data-translation="${this.escapeHtml(trans.result)}">
                             <div class="weiruan-engine-name">
