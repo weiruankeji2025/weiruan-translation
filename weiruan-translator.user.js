@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         微软科技 - 智能翻译助手
 // @namespace    http://tampermonkey.net/
-// @version      1.0.0
+// @version      1.1.0
 // @description  强大的多引擎翻译工具：支持选词翻译、图片OCR翻译、视频字幕翻译 | Powered by 微软科技
 // @author       微软科技
 // @match        *://*/*
@@ -10,8 +10,6 @@
 // @grant        GM_getValue
 // @grant        GM_registerMenuCommand
 // @connect      translate.googleapis.com
-// @connect      www.bing.com
-// @connect      fanyi.youdao.com
 // @connect      api.mymemory.translated.net
 // @run-at       document-end
 // @license      MIT
@@ -24,7 +22,7 @@
     const CONFIG = {
         hotkey: 'altKey+KeyQ', // 快捷键：Alt + Q
         autoTranslateSubtitle: GM_getValue('autoTranslateSubtitle', false),
-        showTranslationCount: 3, // 显示翻译结果数量
+        showTranslationCount: 2, // 显示翻译结果数量
         targetLang: GM_getValue('targetLang', 'zh-CN'), // 默认目标语言
         theme: {
             primary: '#00d9ff',
@@ -43,7 +41,6 @@
         constructor() {
             this.engines = [
                 { name: 'Google翻译', method: this.googleTranslate, icon: '🌐' },
-                { name: 'Bing翻译', method: this.bingTranslate, icon: '🔷' },
                 { name: 'MyMemory翻译', method: this.myMemoryTranslate, icon: '📚' }
             ];
         }
@@ -61,35 +58,35 @@
             }
         }
 
-        // Bing 翻译（使用简化API）
-        async bingTranslate(text, targetLang = 'zh-Hans') {
-            try {
-                // Bing翻译备用方案：使用公开的翻译接口
-                const url = `https://www.bing.com/translator/api/translate/v1?from=auto&to=${targetLang}&text=${encodeURIComponent(text)}`;
-                const response = await this.fetchWithProxy(url, {
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    }
-                });
-                const data = JSON.parse(response);
-                return data.translation || null;
-            } catch (error) {
-                console.error('Bing翻译失败:', error);
-                // 备用方案：使用简单的替代API
-                return this.myMemoryTranslate(text, targetLang);
-            }
-        }
 
-        // MyMemory 翻译（完全免费）
+        // MyMemory 翻译（免费但有每日额度：匿名约 1000 词/天，额度耗尽时接口会把
+        // 警告文本塞进 translatedText 并返回 responseStatus 429，必须识别出来提示用户，
+        // 不能把警告当译文显示。返回 { notice } 表示无译文但有需展示的提示。）
         async myMemoryTranslate(text, targetLang = 'zh-CN') {
             try {
                 const langCode = targetLang.split('-')[0]; // zh-CN -> zh
                 const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=auto|${langCode}`;
                 const response = await this.fetchWithProxy(url);
                 const data = JSON.parse(response);
-                return data.responseData.translatedText;
+                const translated = data && data.responseData ? data.responseData.translatedText : null;
+                const details = (data && data.responseDetails) || '';
+                const quotaHit = data && (data.quotaFinished === true
+                    || String(data.responseStatus) === '429'
+                    || /USED ALL AVAILABLE FREE TRANSLATIONS|MYMEMORY WARNING/i.test(translated || '')
+                    || /USED ALL AVAILABLE FREE TRANSLATIONS/i.test(details));
+                if (quotaHit) {
+                    return { notice: '⚠️ MyMemory 免费额度今日已耗尽，请明天再试（本次请以 Google 结果为准）' };
+                }
+                if (!translated || String(data.responseStatus) !== '200') {
+                    return null;
+                }
+                return translated;
             } catch (error) {
                 console.error('MyMemory翻译失败:', error);
+                // fetch 层对 HTTP 429 抛错时同样给出额度提示
+                if (error && /HTTP 429/.test(error.message || '')) {
+                    return { notice: '⚠️ MyMemory 免费额度今日已耗尽，请明天再试（本次请以 Google 结果为准）' };
+                }
                 return null;
             }
         }
@@ -120,11 +117,13 @@
             const promises = this.engines.map(async engine => {
                 try {
                     const result = await engine.method.call(this, text, targetLang);
+                    const isNotice = result !== null && typeof result === 'object' && !!result.notice;
                     return {
                         engine: engine.name,
                         icon: engine.icon,
-                        result: result,
-                        success: result !== null
+                        result: isNotice ? null : result,
+                        notice: isNotice ? result.notice : null,
+                        success: !isNotice && result !== null
                     };
                 } catch (error) {
                     return {
@@ -470,7 +469,17 @@
             `;
 
             translations.forEach(trans => {
-                if (trans.success && trans.result) {
+                if (trans.notice) {
+                    html += `
+                        <div class="weiruan-translation-item weiruan-translation-notice">
+                            <div class="weiruan-engine-name">
+                                <span>${trans.icon}</span>
+                                <span>${trans.engine}</span>
+                            </div>
+                            <div class="weiruan-translation-text">${this.escapeHtml(trans.notice)}</div>
+                        </div>
+                    `;
+                } else if (trans.success && trans.result) {
                     html += `
                         <div class="weiruan-translation-item" data-translation="${this.escapeHtml(trans.result)}">
                             <div class="weiruan-engine-name">
@@ -811,7 +820,7 @@
         });
 
         GM_registerMenuCommand('关于翻译助手', () => {
-            alert(`微软科技 - 智能翻译助手 v1.0.0\n\n功能特性：\n✓ 选词翻译（Alt+Q）\n✓ 多引擎翻译对比\n✓ 图片OCR翻译\n✓ 视频字幕自动翻译\n\n技术支持：微软科技`);
+            alert(`微软科技 - 智能翻译助手 v1.1.0\n\n功能特性：\n✓ 选词翻译（Alt+Q）\n✓ 多引擎翻译对比\n✓ 图片OCR翻译\n✓ 视频字幕自动翻译\n\n技术支持：微软科技`);
         });
     }
 

@@ -2,7 +2,7 @@
 
 > 🚀 强大的多引擎翻译工具，提供油猴脚本版和Chrome扩展版两种形式
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Userscript](https://img.shields.io/badge/Userscript-Tampermonkey-orange)
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green)
@@ -69,7 +69,7 @@
 
 ### 🎯 核心功能
 - **选词翻译** - 鼠标选中任意文本即可翻译，支持快捷键 `Alt + Q` 快速触发
-- **多引擎对比** - 同时展示 Google翻译、Bing翻译、MyMemory翻译 三个翻译结果
+- **多引擎对比** - 同时展示 Google翻译、MyMemory翻译 两个翻译结果
 - **图片OCR翻译** - 右键图片即可识别并翻译图片中的文字（开发中）
 - **字幕自动翻译** - 支持 YouTube、Netflix 等视频网站的字幕实时翻译
 - **一键复制** - 点击翻译结果即可复制到剪贴板
@@ -260,15 +260,15 @@ https://via.placeholder.com/16/667eea/ffffff?text=T
 | 引擎 | 说明 | 特点 |
 |------|------|------|
 | 🌐 Google翻译 | Google Translate API | 准确度高，支持语言最多 |
-| 🔷 Bing翻译 | Microsoft Translator | 专业术语翻译准确 |
-| 📚 MyMemory | MyMemory Translation | 完全免费，无限制调用 |
+| 📚 MyMemory | MyMemory Translation | 免费，但有每日额度（匿名约 1000 词/天），额度耗尽时面板会明确提示 |
+
+> ⚠️ **Bing 引擎已于 v1.1.0 下线**：原先使用的 `www.bing.com/translator/api/translate/v1` 接口已返回 404 失效，且旧版失败后会回退到 MyMemory 造成重复结果。曾评估 LibreTranslate 公共实例作为替代，但未能验证到可用的免密钥实例，故未接入未经验证的接口；如后续找到稳定免费接口再补回第三引擎。
 
 ### 翻译质量保证：
 
 - 并行请求多个引擎，对比结果选择最佳
 - 自动语言检测，无需手动选择源语言
-- 智能去重，过滤相同的翻译结果
-- 错误重试机制，确保翻译成功率
+- 单个引擎失败或额度耗尽时在面板中明确提示，不影响其他引擎结果
 
 ## 📱 界面预览
 
@@ -282,9 +282,6 @@ https://via.placeholder.com/16/667eea/ffffff?text=T
 │                                     │
 │ 🌐 Google翻译                       │
 │ 你好世界                            │ ← 点击复制
-│                                     │
-│ 🔷 Bing翻译                         │
-│ 你好世界                            │
 │                                     │
 │ 📚 MyMemory翻译                     │
 │ 你好世界                            │
@@ -310,7 +307,7 @@ https://via.placeholder.com/16/667eea/ffffff?text=T
 const CONFIG = {
     hotkey: 'altKey+KeyQ',              // 快捷键设置
     autoTranslateSubtitle: false,       // 是否自动翻译字幕
-    showTranslationCount: 3,            // 显示翻译结果数量
+    showTranslationCount: 2,            // 显示翻译结果数量
     targetLang: 'zh-CN',                // 目标语言
     theme: {                            // 主题配色
         primary: '#00d9ff',
@@ -363,6 +360,9 @@ const CONFIG = {
 - A: 网络问题或API暂时限制，其他引擎仍可正常使用
 - A: 稍后重试即可恢复
 
+**Q: MyMemory 提示"免费额度今日已耗尽"？**
+- A: MyMemory 匿名免费额度约 1000 词/天（按 IP 计），耗尽后次日恢复；期间以 Google 结果为准
+
 **Q: 如何更改翻译语言？**
 - **油猴版**: Tampermonkey菜单 → 设置目标语言
 - **Chrome版**: 点击扩展图标 → 选择目标语言
@@ -406,6 +406,13 @@ const CONFIG = {
 - A: 可以同时安装，但建议只启用一个避免冲突
 
 ## 📝 更新日志
+
+### v1.1.0 (2026-12-21)
+
+- 🔧 **下线 Bing 引擎**：其接口已返回 404 失效，旧版失败回退 MyMemory 还会造成重复结果；现为 Google + MyMemory 双引擎（LibreTranslate 公共实例未能验证可用，未接入）
+- ⚠️ **MyMemory 额度提示**：识别额度耗尽（responseStatus 429 / quotaFinished / 警告文本），面板明确提示，不再把英文警告当译文显示
+- 🎨 **补齐 Chrome 扩展图标**：新增 `chrome-extension/icons/icon16.png`、`icon48.png`、`icon128.png`，扩展可正常加载显示图标
+- 🧹 清理无用声明：油猴版移除 bing/youdao 的 `@connect`，扩展版移除 bing 的 `host_permissions`
 
 ### v1.0.0 (2025-12-27)
 
