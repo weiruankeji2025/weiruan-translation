@@ -1,9 +1,9 @@
 // ==UserScript==
-// @name         微软科技 - 智能翻译助手
+// @name         威软科技 - 智能翻译助手
 // @namespace    http://tampermonkey.net/
 // @version      1.1.0
-// @description  强大的多引擎翻译工具：支持选词翻译、图片OCR翻译、视频字幕翻译 | Powered by 微软科技
-// @author       微软科技
+// @description  强大的多引擎翻译工具：支持选词翻译、图片OCR翻译、视频字幕翻译 | Powered by 威软科技
+// @author       威软科技
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
@@ -444,7 +444,7 @@
                     </div>
                 </div>
                 <div class="weiruan-footer">
-                    Powered by <span class="weiruan-footer-logo">微软科技</span>
+                    Powered by <span class="weiruan-footer-logo">威软科技</span>
                 </div>
             `;
 
@@ -801,7 +801,7 @@
 
     // ==================== 主程序初始化 ====================
     function init() {
-        console.log('微软科技 - 智能翻译助手已启动');
+        console.log('威软科技 - 智能翻译助手已启动');
 
         const engine = new TranslationEngine();
         const ui = new UIManager();
@@ -820,7 +820,7 @@
         });
 
         GM_registerMenuCommand('关于翻译助手', () => {
-            alert(`微软科技 - 智能翻译助手 v1.1.0\n\n功能特性：\n✓ 选词翻译（Alt+Q）\n✓ 多引擎翻译对比\n✓ 图片OCR翻译\n✓ 视频字幕自动翻译\n\n技术支持：微软科技`);
+            alert(`威软科技 - 智能翻译助手 v1.1.0\n\n功能特性：\n✓ 选词翻译（Alt+Q）\n✓ 多引擎翻译对比\n✓ 图片OCR翻译\n✓ 视频字幕自动翻译\n\n技术支持：威软科技`);
         });
     }
 
