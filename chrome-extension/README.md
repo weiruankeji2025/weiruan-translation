@@ -1,8 +1,8 @@
-# 微软科技 - 智能翻译助手 (Chrome扩展版)
+# 威软科技 - 智能翻译助手 (Chrome扩展版)
 
 > 🚀 从油猴脚本改造的Chrome浏览器扩展，无需Tampermonkey即可使用
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Chrome](https://img.shields.io/badge/Chrome-Extension-green)
 ![Manifest](https://img.shields.io/badge/Manifest-V3-orange)
 
@@ -58,7 +58,7 @@ chrome-extension/
 
 - 🎯 **选词翻译** - 选中文本自动弹出翻译面板
 - ⌨️ **快捷键** - Alt+Q 快速翻译（可自定义）
-- 🌐 **多引擎翻译** - Google、Bing、MyMemory 三大引擎
+- 🌐 **多引擎翻译** - Google、MyMemory 双引擎（Bing 接口已失效，v1.1.0 起下线；MyMemory 免费额度耗尽时会明确提示）
 - 📺 **字幕翻译** - YouTube、Netflix 字幕自动翻译
 - 🎨 **科技感UI** - 渐变色、毛玻璃效果、流光动画
 - 📋 **一键复制** - 点击翻译结果复制到剪贴板
@@ -167,7 +167,7 @@ chrome-extension/
 ### 修改快捷键
 
 1. 访问 `chrome://extensions/shortcuts`
-2. 找到"微软科技 - 智能翻译助手"
+2. 找到"威软科技 - 智能翻译助手"
 3. 点击编辑图标
 4. 设置新的快捷键组合
 5. 保存即可生效
@@ -231,7 +231,7 @@ A: 确保manifest.json中声明了"storage"权限。
 - `storage` - 保存用户配置和统计数据
 - `activeTab` - 访问当前标签页内容进行翻译
 - `contextMenus` - 添加右键菜单项
-- `host_permissions` - 访问翻译API（Google、Bing、MyMemory）
+- `host_permissions` - 访问翻译API（Google、MyMemory）
 
 所有权限仅用于实现翻译功能，不收集用户隐私数据。
 
@@ -286,7 +286,7 @@ MIT License
 
 ## 👨‍💻 关于作者
 
-**微软科技** - 专注于开发实用的浏览器工具
+**威软科技** - 专注于开发实用的浏览器工具
 
 ## 💖 致谢
 
@@ -297,7 +297,7 @@ MIT License
 
 <div align="center">
 
-**Made with ❤️ by 微软科技**
+**Made with ❤️ by 威软科技**
 
 [安装使用](#安装方法) | [功能特性](#功能特性) | [常见问题](#常见问题)
 
